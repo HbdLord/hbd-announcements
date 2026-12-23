@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>HBD | sneek peaks</title>
+    <title>HBD | sneak peaks</title>
     <link rel="icon" type="image/png" href="" id="favicon">
     <style>
         * {
@@ -11,7 +11,7 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         html, body {
             width: 100%;
             height: 100%;
@@ -20,11 +20,11 @@
             top: 0;
             left: 0;
         }
-        
+
         body {
             background: black;
         }
-        
+
         .container {
             position: fixed;
             top: 0;
@@ -36,7 +36,7 @@
             align-items: center;
             justify-content: center;
         }
-        
+
         .container video {
             max-width: 60%;
             max-height: 60%;
@@ -45,11 +45,11 @@
             object-fit: contain;
             display: none;
         }
-        
+
         .container video.visible {
             display: block;
         }
-        
+
         .play-btn {
             position: fixed;
             top: 50%;
@@ -67,12 +67,12 @@
             align-items: center;
             justify-content: center;
         }
-        
+
         .play-btn:hover {
             background: rgba(255,255,255,0.4);
             transform: translate(-50%, -50%) scale(1.1);
         }
-        
+
         .play-btn::before {
             content: '';
             position: relative;
@@ -83,11 +83,21 @@
             border-width: 15px 0 15px 25px;
             border-color: transparent transparent transparent white;
         }
-        
+
         .play-btn.hide {
             display: none;
         }
-        
+
+        #snow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
         body::before {
             content: '';
             position: fixed;
@@ -101,23 +111,76 @@
             opacity: 0;
             animation: bgReveal 2s ease-out forwards;
         }
-        
+
         @keyframes bgReveal {
-            0% {
-                opacity: 0;
-            }
-            100% {
-                opacity: 0.4;
-            }
+            0% { opacity: 0; }
+            100% { opacity: 0.4; }
         }
     </style>
 </head>
 <body>
+    <canvas id="snow"></canvas>
+
     <div class="container" id="videoContainer">
         <div class="play-btn" id="playBtn"></div>
     </div>
 
     <script>
+        const canvas = document.getElementById('snow');
+        const ctx = canvas.getContext('2d');
+        let W, H;
+        let flakes = [];
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        function createFlake(randomY) {
+            const size = Math.random() * 2.5 + 0.8;
+            return {
+                x: Math.random() * W,
+                y: randomY ? Math.random() * H : -10,
+                r: size,
+                speedY: Math.random() * 0.8 + 0.3,
+                speedX: (Math.random() - 0.5) * 0.4,
+                drift: Math.random() * 0.02 + 0.005,
+                phase: Math.random() * Math.PI * 2,
+                alpha: Math.random() * 0.6 + 0.3
+            };
+        }
+
+        const COUNT = Math.min(300, Math.floor((W * H) / 6000));
+        for (let i = 0; i < COUNT; i++) {
+            flakes.push(createFlake(true));
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                f.phase += f.drift;
+                f.x += f.speedX + Math.sin(f.phase) * 0.3;
+                f.y += f.speedY;
+
+                if (f.y > H + 10) {
+                    f.y = -10;
+                    f.x = Math.random() * W;
+                }
+                if (f.x < -10) f.x = W + 10;
+                if (f.x > W + 10) f.x = -10;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,' + f.alpha + ')';
+                ctx.fill();
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+
         const container = document.getElementById('videoContainer');
         const playBtn = document.getElementById('playBtn');
         const video = document.createElement('video');
@@ -130,21 +193,21 @@
         video.style.width = 'auto';
         video.style.height = 'auto';
         video.style.objectFit = 'contain';
-        
+
         const paths = ['video.mp4', './video.mp4', 'videos/video.mp4', 'assets/video.mp4'];
         let videoLoaded = false;
-        
+
         function loadVideo(url) {
             if (videoLoaded) return;
             videoLoaded = true;
             video.src = url;
             video.load();
-            
+
             video.addEventListener('canplaythrough', function() {
                 container.appendChild(video);
             });
         }
-        
+
         for (let i = 0; i < paths.length; i++) {
             fetch(paths[i], { method: 'HEAD' }).then(function(r) {
                 if (r.ok && !videoLoaded) {
@@ -152,14 +215,14 @@
                 }
             }).catch(function() {});
         }
-        
+
         playBtn.addEventListener('click', function() {
             video.classList.add('visible');
             video.volume = 0.2;
             video.play();
             playBtn.classList.add('hide');
         });
-        
+
         const favicon = document.getElementById('favicon');
         favicon.href = 'icon.png?v=' + Date.now();
     </script>
