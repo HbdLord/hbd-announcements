@@ -92,9 +92,7 @@
     <canvas id="snow-far"></canvas>
     <canvas id="snow-near"></canvas>
 
-    <div class="container" id="imageContainer">
-        <img id="mainImage" src="image" alt="">
-    </div>
+    <div class="container" id="imageContainer"></div>
 
     <script>
         function initSnow(canvasId, layer) {
@@ -160,8 +158,55 @@
         initSnow('snow-far', 'far');
         initSnow('snow-near', 'near');
 
-        const favicon = document.getElementById('favicon');
-        favicon.href = 'icon.png?v=' + Date.now();
+        const possiblePaths = [
+            'image.png',
+            './image.png',
+            'images/image.png',
+            'img/image.png',
+            'assets/image.png',
+            '../image.png',
+            '../../image.png'
+        ];
+
+        const iconPaths = [
+            'icon.png',
+            './icon.png',
+            'images/icon.png',
+            'img/icon.png',
+            'assets/icon.png',
+            '../icon.png',
+            '../../icon.png'
+        ];
+
+        async function findAndDisplayImage() {
+            const container = document.getElementById('imageContainer');
+
+            for (const path of possiblePaths) {
+                try {
+                    const response = await fetch(path, { method: 'HEAD' });
+                    if (response.ok) {
+                        container.innerHTML = `<img src="${path}" alt="Image">`;
+                        return;
+                    }
+                } catch(e) {}
+            }
+        }
+
+        async function findAndSetIcon() {
+            for (const path of iconPaths) {
+                try {
+                    const response = await fetch(path, { method: 'HEAD' });
+                    if (response.ok) {
+                        const favicon = document.getElementById('favicon');
+                        favicon.href = path;
+                        return;
+                    }
+                } catch(e) {}
+            }
+        }
+
+        findAndDisplayImage();
+        findAndSetIcon();
     </script>
 </body>
 </html>
